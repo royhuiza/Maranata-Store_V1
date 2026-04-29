@@ -1,0 +1,23 @@
+# ══════════════════════════════════════════════
+# RESILIENCE4J CONFIGURACIÓN
+# ══════════════════════════════════════════════
+resilience4j:
+  circuitbreaker:
+    instances:
+      producto-cb: # Nombre del circuit breaker
+        registerHealthIndicator: true
+        slidingWindowSize: 10 # Número de llamadas a registrar
+        minimumNumberOfCalls: 5 # Mínimo de llamadas para calcular la tasa de fallo
+        permittedNumberOfCallsInHalfOpenState: 3 # Llamadas permitidas en estado semi-abierto
+        waitDurationInOpenState: 10s # Tiempo de espera en estado abierto
+        failureRateThreshold: 50 # Porcentaje de fallos para abrir el circuito
+        eventConsumerBufferSize: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*" # Exponer todos los endpoints de actuator
+  health:
+    circuitbreakers:
+      enabled: true
