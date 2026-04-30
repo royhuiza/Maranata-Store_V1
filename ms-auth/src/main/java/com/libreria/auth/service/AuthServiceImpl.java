@@ -1,124 +1,71 @@
 package com.libreria.auth.service;
 
-import com.libreria.auth.dto.AuthResponse;
-import com.libreria.auth.dto.LoginRequest;
-import com.libreria.auth.dto.RegisterRequest;
-import com.libreria.auth.model.Rol;
+import com.libreria.auth.dto.UsuarioDTO;
 import com.libreria.auth.model.Usuario;
-import com.libreria.auth.repository.RolRepository;
 import com.libreria.auth.repository.UsuarioRepository;
-import com.libreria.auth.security.JwtService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.HashSet;
-import java.util.Set;
-import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import java.util.List;
 
 @Service
-public class AuthServiceImpl implements AuthService, UserDetailsService {
+public class AuthServiceImpl implements AuthService {
 
-    @Autowired
-    private AuthenticationManager authenticationManager;
+    private static final Logger logger = LoggerFactory.getLogger(AuthServiceImpl.class);
 
     @Autowired
     private UsuarioRepository usuarioRepository;
 
-    @Autowired
-    private RolRepository rolRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
-    private JwtService jwtService;
-
     @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        Usuario usuario = usuarioRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+    public Usuario registrarUsuario(UsuarioDTO usuarioDTO) {
+        try {
+            logger.info("Recibido registro de usuario: {}", usuarioDTO);
 
-        Set<SimpleGrantedAuthority> authorities = usuario.getRoles().stream()
-                .map(rol -> new SimpleGrantedAuthority(rol.getNombre()))
-                .collect(Collectors.toSet());
+            if (usuarioDTO == null) {
+                throw new RuntimeException("UsuarioDTO es nulo");
+            }
 
-        return new User(usuario.getUsername(), usuario.getPassword(), authorities);
-    }
+            Usuario usuario = new Usuario();
+            usuario.setUsername(usuarioDTO.getUsername());
+            usuario.setPassword(usuarioDTO.getPassword());
+            usuario.setEmail(usuarioDTO.getEmail());
+            usuario.setRol(usuarioDTO.getRol() != null ? usuarioDTO.getRol() : "USER");
 
-    @Override
-    public AuthResponse authenticateUser(LoginRequest loginRequest) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        loginRequest.getUsername(),
-                        loginRequest.getPassword()
-                )
-        );
+            logger.info("Guardando usuario: {}", usuario.getUsername());
+            Usuario saved = usuarioRepository.save(usuario);
+            logger.info("Usuario guardado con ID: {}", saved.getId());
 
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-
-        Usuario usuario = usuarioRepository.findByUsername(loginRequest.getUsername())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        String jwt = jwtService.generateToken(usuario);
-
-        return new AuthResponse(
-                jwt,
-                usuario.getId(),
-                usuario.getUsername(),
-                usuario.getEmail(),
-                usuario.getRoles().stream().map(Rol::getNombre).collect(Collectors.toList())
-        );
-    }
-
-    @Override
-    @Transactional
-    public AuthResponse registerUser(RegisterRequest registerRequest) {
-        if (usuarioRepository.existsByUsername(registerRequest.getUsername())) {
-            throw new RuntimeException("Username is already taken!");
+            return saved;
+        } catch (Exception e) {
+            logger.error("Error al registrar usuario: ", e);
+            throw new RuntimeException("Error al registrar usuario: " + e.getMessage(), e);
         }
-
-        if (usuarioRepository.existsByEmail(registerRequest.getEmail())) {
-            throw new RuntimeException("Email is already in use!");
-        }
-
-        Usuario usuario = new Usuario();
-        usuario.setUsername(registerRequest.getUsername());
-        usuario.setEmail(registerRequest.getEmail());
-        usuario.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
-        usuario.setNombreCompleto(registerRequest.getNombreCompleto());
-        usuario.setActivo(true);
-
-        Set<Rol> roles = new HashSet<>();
-        Rol userRole = rolRepository.findByNombre("ROLE_USER")
-                .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
-        roles.add(userRole);
-        usuario.setRoles(roles);
-
-        Usuario savedUser = usuarioRepository.save(usuario);
-        String jwt = jwtService.generateToken(savedUser);
-
-        return new AuthResponse(
-                jwt,
-                savedUser.getId(),
-                savedUser.getUsername(),
-                savedUser.getEmail(),
-                savedUser.getRoles().stream().map(Rol::getNombre).collect(Collectors.toList())
-        );
     }
 
     @Override
-    public boolean validateToken(String token) {
-        return jwtService.validateToken(token);
+    public List<Usuario> listarUsuarios() {
+        return usuarioRepository.findAll();
+    }
+
+    @Override
+    public Usuario obtenerUsuario(Long id) {
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado con id: " + id));
+    }
+
+    @Override
+    public Usuario actualizarUsuario(Long id, UsuarioDTO usuarioDTO) {
+        Usuario usuario = obtenerUsuario(id);
+        usuario.setUsername(usuarioDTO.getUsername());
+        usuario.setPassword(usuarioDTO.getPassword());
+        usuario.setEmail(usuarioDTO.getEmail());
+        usuario.setRol(usuarioDTO.getRol());
+        return usuarioRepository.save(usuario);
+    }
+
+    @Override
+    public void eliminarUsuario(Long id) {
+        usuarioRepository.deleteById(id);
     }
 }

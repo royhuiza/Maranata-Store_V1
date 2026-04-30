@@ -1,38 +1,30 @@
 server:
-  port: 8084
+  port: 8080
 
 spring:
-  application:
-    name: ms-auth
-  main:
-    allow-circular-references: true
-  datasource:
-    url: jdbc:postgresql://localhost:5436/authdb
-    username: auth_user
-    password: auth_pass123
-    driver-class-name: org.postgresql.Driver
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-        format_sql: true
-    show-sql: true
+  cloud:
+    gateway:
+      routes:
+        - id: auth-service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/auth/**, /api/auth/**
 
-jwt:
-  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
-  expiration: 86400000
+        - id: cliente-service
+          uri: http://localhost:8082
+          predicates:
+            - Path=/clientes/**, /api/clientes/**
 
-eureka:
-  client:
-    service-url:
-      defaultZone: http://localhost:8761/eureka/
-    fetch-registry: true
-    register-with-eureka: true
-  instance:
-    prefer-ip-address: true
+        - id: producto-service
+          uri: http://localhost:8083
+          predicates:
+            - Path=/productos/**, /api/productos/**
+
+        - id: ventas-service
+          uri: http://localhost:8084
+          predicates:
+            - Path=/ventas/**, /api/ventas/**
 
 logging:
   level:
-    com.libreria.auth: DEBUG
+    org.springframework.cloud.gateway: INFO
