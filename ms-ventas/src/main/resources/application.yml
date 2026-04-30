@@ -1,23 +1,83 @@
-# ══════════════════════════════════════════════
-# RESILIENCE4J CONFIGURACIÓN
-# ══════════════════════════════════════════════
+server:
+  port: 8083
+
+spring:
+  application:
+    name: ms-ventas
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5435}/${DB_NAME:ventasdb}
+    username: ${DB_USER:ventas_user}
+    password: ${DB_PASSWORD:ventas_pass123}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    show-sql: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    fetch-registry: true
+    register-with-eureka: true
+  instance:
+    prefer-ip-address: true
+
 resilience4j:
   circuitbreaker:
     instances:
-      producto-cb: # Nombre del circuit breaker
-        registerHealthIndicator: true
-        slidingWindowSize: 10 # Número de llamadas a registrar
-        minimumNumberOfCalls: 5 # Mínimo de llamadas para calcular la tasa de fallo
-        permittedNumberOfCallsInHalfOpenState: 3 # Llamadas permitidas en estado semi-abierto
-        waitDurationInOpenState: 10s # Tiempo de espera en estado abierto
-        failureRateThreshold: 50 # Porcentaje de fallos para abrir el circuito
-        eventConsumerBufferSize: 10
+      ventasService:
+        register-health-indicator: true
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        wait-duration-in-open-state: 5s
+        failure-rate-threshold: 50
+        event-consumer-buffer-size: 10
+  retry:
+    instances:
+      ventasService:
+        max-attempts: 3
+        wait-duration: 1s
+        retry-exceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - feign.RetryableException
 
-management:
+feign:
+  circuitbreaker:
+    enabled: true
+  client:
+    config:
+      default:
+        connectTimeout: 5000
+        readTimeout: 5000
+        loggerLevel: full
+
+logging:
+  level:
+    com.libreria.ventas: DEBUG
+    com.libreria.ventas.client: DEBUG
+    management:
   endpoints:
     web:
       exposure:
-        include: "*" # Exponer todos los endpoints de actuator
-  health:
-    circuitbreakers:
+        include: health,info,metrics,prometheus,circuitbreakers,retries
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+    metrics:
       enabled: true
+    prometheus:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ms-ventas

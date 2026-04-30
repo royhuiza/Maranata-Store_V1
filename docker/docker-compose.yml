@@ -1,97 +1,67 @@
-# Maranata-Store/docker/docker-compose.yml
-version: '3.8'
-
-services:
-  ms-auth-db:
-    image: postgres:15-alpine
-    container_name: ms_auth_db
-    hostname: ms_auth_db
+﻿services:
+  postgres-auth:
+    image: postgres:15
+    container_name: postgres-auth
     environment:
-      POSTGRES_DB: ms_auth_db
+      POSTGRES_DB: authdb
       POSTGRES_USER: auth_user
-      POSTGRES_PASSWORD: auth_pass
+      POSTGRES_PASSWORD: auth_pass123
     ports:
       - "5436:5432"
     volumes:
-      - auth_data:/var/lib/postgresql/data
+      - postgres_auth_data:/var/lib/postgresql/data
       - ./sql/auth-init.sql:/docker-entrypoint-initdb.d/init.sql
-    networks:
-      - maranata-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U auth_user -d ms_auth_db"]
+      test: ["CMD-SHELL", "pg_isready -U auth_user -d authdb"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  ms-cliente-db:
-    image: postgres:15-alpine
-    container_name: ms_cliente_db
-    hostname: ms_cliente_db
+  postgres-cliente:
+    image: postgres:15
+    container_name: postgres-cliente
     environment:
-      POSTGRES_DB: ms_cliente_db
+      POSTGRES_DB: clientedb
       POSTGRES_USER: cliente_user
-      POSTGRES_PASSWORD: cliente_pass
+      POSTGRES_PASSWORD: cliente_pass123
     ports:
       - "5433:5432"
     volumes:
-      - cliente_data:/var/lib/postgresql/data
+      - postgres_cliente_data:/var/lib/postgresql/data
       - ./sql/cliente-init.sql:/docker-entrypoint-initdb.d/init.sql
-    networks:
-      - maranata-network
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U cliente_user -d ms_cliente_db"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
-  ms-producto-db:
-    image: postgres:15-alpine
-    container_name: ms_producto_db
-    hostname: ms_producto_db
+  postgres-producto:
+    image: postgres:15
+    container_name: postgres-producto
     environment:
-      POSTGRES_DB: ms_producto_db
+      POSTGRES_DB: productodb
       POSTGRES_USER: producto_user
-      POSTGRES_PASSWORD: producto_pass
+      POSTGRES_PASSWORD: producto_pass123
     ports:
       - "5434:5432"
     volumes:
-      - producto_data:/var/lib/postgresql/data
+      - postgres_producto_data:/var/lib/postgresql/data
       - ./sql/producto-init.sql:/docker-entrypoint-initdb.d/init.sql
-    networks:
-      - maranata-network
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U producto_user -d ms_producto_db"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
-  ms-ventas-db:
-    image: postgres:15-alpine
-    container_name: ms_ventas_db
-    hostname: ms_ventas_db
+  postgres-ventas:
+    image: postgres:15
+    container_name: postgres-ventas
     environment:
-      POSTGRES_DB: ms_ventas_db
+      POSTGRES_DB: ventasdb
       POSTGRES_USER: ventas_user
-      POSTGRES_PASSWORD: ventas_pass
+      POSTGRES_PASSWORD: ventas_pass123
     ports:
       - "5435:5432"
     volumes:
-      - ventas_data:/var/lib/postgresql/data
+      - postgres_ventas_data:/var/lib/postgresql/data
       - ./sql/ventas-init.sql:/docker-entrypoint-initdb.d/init.sql
-    networks:
-      - maranata-network
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ventas_user -d ms_ventas_db"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-volumes:
-  auth_data:
-  cliente_data:
-  producto_data:
-  ventas_data:
 
 networks:
-  maranata-network:
-    driver: bridge
+  default:
+    name: maranata-network
+
+volumes:
+  postgres_auth_data:
+  postgres_cliente_data:
+  postgres_producto_data:
+  postgres_ventas_data:

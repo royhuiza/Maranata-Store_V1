@@ -1,59 +1,75 @@
 package com.libreria.cliente.controller;
 
-import com.libreria.cliente.dto.ClienteDTO;
-import com.libreria.cliente.dto.ClienteResponseDTO;
+import com.libreria.cliente.dto.ClienteRequest;
+import com.libreria.cliente.dto.ClienteResponse;
 import com.libreria.cliente.service.ClienteService;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/clientes")
-@RequiredArgsConstructor
 public class ClienteController {
 
-    private final ClienteService service;
+    @Autowired
+    private ClienteService clienteService;
 
     @PostMapping
-    public ResponseEntity<ClienteResponseDTO> crear(
-            @Valid @RequestBody ClienteDTO dto) {
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(service.crear(dto));
-    }
-
-    @GetMapping
-    public ResponseEntity<List<ClienteResponseDTO>> listar() {
-        return ResponseEntity.ok(service.listarActivos());
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<ClienteResponseDTO> obtenerPorId(
-            @PathVariable UUID id) {
-        return ResponseEntity.ok(service.obtenerPorId(id));
-    }
-
-    @GetMapping("/documento/{documento}")
-    public ResponseEntity<ClienteResponseDTO> obtenerPorDocumento(
-            @PathVariable String documento) {
-        return ResponseEntity.ok(service.obtenerPorDocumento(documento));
+    public ResponseEntity<ClienteResponse> createCliente(@Valid @RequestBody ClienteRequest request) {
+        ClienteResponse response = clienteService.createCliente(request);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ClienteResponseDTO> actualizar(
-            @PathVariable UUID id,
-            @Valid @RequestBody ClienteDTO dto) {
-        return ResponseEntity.ok(service.actualizar(id, dto));
+    public ResponseEntity<ClienteResponse> updateCliente(@PathVariable Long id,
+            @Valid @RequestBody ClienteRequest request) {
+        ClienteResponse response = clienteService.updateCliente(id, request);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ClienteResponse> getClienteById(@PathVariable Long id) {
+        ClienteResponse response = clienteService.getClienteById(id);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<ClienteResponse>> getAllClientes() {
+        List<ClienteResponse> clientes = clienteService.getAllClientes();
+        return ResponseEntity.ok(clientes);
+    }
+
+    @GetMapping("/active")
+    public ResponseEntity<List<ClienteResponse>> getActiveClientes() {
+        List<ClienteResponse> clientes = clienteService.getActiveClientes();
+        return ResponseEntity.ok(clientes);
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<ClienteResponse>> searchClientes(@RequestParam String term) {
+        List<ClienteResponse> clientes = clienteService.searchClientes(term);
+        return ResponseEntity.ok(clientes);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
-        service.eliminar(id);
+    public ResponseEntity<Void> deleteCliente(@PathVariable Long id) {
+        clienteService.deleteCliente(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/activate")
+    public ResponseEntity<Void> activateCliente(@PathVariable Long id) {
+        clienteService.activateCliente(id);
+        return ResponseEntity.ok().build();
+    }
+
+    @PatchMapping("/{id}/deactivate")
+    public ResponseEntity<Void> deactivateCliente(@PathVariable Long id) {
+        clienteService.deactivateCliente(id);
+        return ResponseEntity.ok().build();
     }
 }

@@ -1,16 +1,26 @@
 package com.libreria.cliente.service;
 
-import com.libreria.cliente.dto.ClienteDTO;
-import com.libreria.cliente.dto.ClienteResponseDTO;
+import com.libreria.cliente.dto.ClienteRequest;
+import com.libreria.cliente.dto.ClienteResponse;
 
 import java.util.List;
-import java.util.UUID;
 
 public interface ClienteService {
-    ClienteResponseDTO       crear(ClienteDTO dto);
-    ClienteResponseDTO       obtenerPorId(UUID id);
-    ClienteResponseDTO       obtenerPorDocumento(String documento);
-    List<ClienteResponseDTO> listarActivos();
-    ClienteResponseDTO       actualizar(UUID id, ClienteDTO dto);
-    void                     eliminar(UUID id);
+    ClienteResponse createCliente(ClienteRequest request);
+
+    ClienteResponse updateCliente(Long id, ClienteRequest request);
+
+    ClienteResponse getClienteById(Long id);
+
+    List<ClienteResponse> getAllClientes();
+
+    List<ClienteResponse> getActiveClientes();
+
+    List<ClienteResponse> searchClientes(String searchTerm);
+
+    void deleteCliente(Long id);
+
+    void activateCliente(Long id);
+
+    void deactivateCliente(Long id);
 }

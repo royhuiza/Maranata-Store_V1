@@ -1,44 +1,45 @@
--- docker/sql/auth-init.sql
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
-CREATE TABLE rol (
-    id   SERIAL PRIMARY KEY,
-    nombre VARCHAR(30) NOT NULL UNIQUE
+-- Crear tabla de roles
+CREATE TABLE IF NOT EXISTS roles (
+    id BIGSERIAL PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE,
+    descripcion VARCHAR(255)
 );
 
-CREATE TABLE usuario (
-    id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    nombre       VARCHAR(100) NOT NULL,
-    apellido     VARCHAR(100) NOT NULL,
-    email        VARCHAR(150) NOT NULL UNIQUE,
-    password     VARCHAR(255) NOT NULL,
-    rol_id       INT NOT NULL REFERENCES rol(id),
-    activo       BOOLEAN DEFAULT true,
-    created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+-- Crear tabla de usuarios
+CREATE TABLE IF NOT EXISTS usuarios (
+    id BIGSERIAL PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    nombre_completo VARCHAR(100) NOT NULL,
+    activo BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- DATOS INICIALES
-INSERT INTO rol (nombre) VALUES
-('ADMIN'),
-('VENDEDOR'),
-('ALMACENERO'),
-('CLIENTE');
-
--- Password: Admin123! (hasheada con BCrypt)
-INSERT INTO usuario (nombre, apellido, email, password, rol_id)
-VALUES (
-    'Admin','Sistema','admin@maranata.com',
-    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
-    (SELECT id FROM rol WHERE nombre='ADMIN')
+-- Crear tabla de relación usuario-roles
+CREATE TABLE IF NOT EXISTS usuario_roles (
+    usuario_id BIGINT NOT NULL,
+    rol_id BIGINT NOT NULL,
+    PRIMARY KEY (usuario_id, rol_id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (rol_id) REFERENCES roles(id) ON DELETE CASCADE
 );
 
--- Password: Vendedor123!
-INSERT INTO usuario (nombre, apellido, email, password, rol_id)
-VALUES (
-    'Juan','Vendedor','juan@maranata.com',
-    '$2a$10$tJcFq/9P7v3gJt.1aA3W3.zJ7.1s.K7a.L2.Z3.B3c.F4.D5.E6.G', -- Reemplaza con una pass hasheada real
-    (SELECT id FROM rol WHERE nombre='VENDEDOR')
-);
+-- Insertar roles por defecto
+INSERT INTO roles (nombre, descripcion) VALUES 
+('ROLE_ADMIN', 'Administrador del sistema'),
+('ROLE_USER', 'Usuario normal'),
+('ROLE_VENDEDOR', 'Vendedor');
 
-CREATE INDEX idx_usuario_email ON usuario(email);
+-- Insertar usuario admin por defecto (password: admin123 - encriptado con BCrypt)
+INSERT INTO usuarios (username, email, password, nombre_completo) VALUES 
+('admin', 'admin@maranata.com', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iAt6Z5E4', 'Administrador del Sistema');
+
+-- Asignar rol admin al usuario admin
+INSERT INTO usuario_roles (usuario_id, rol_id) VALUES 
+((SELECT id FROM usuarios WHERE username='admin'), (SELECT id FROM roles WHERE nombre='ROLE_ADMIN'));
+
+-- Crear índices
+CREATE INDEX idx_usuarios_username ON usuarios(username);
+CREATE INDEX idx_usuarios_email ON usuarios(email);

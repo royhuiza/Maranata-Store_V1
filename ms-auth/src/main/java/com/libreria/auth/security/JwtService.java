@@ -1,87 +1,70 @@
 package com.libreria.auth.security;
 
-import io.jsonwebtoken.*;
-import io.jsonwebtoken.io.Decoders;
+import com.libreria.auth.model.Rol;
+import com.libreria.auth.model.Usuario;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
-import java.security.Key;
-import java.util.*;
-import java.util.function.Function;
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
+import java.util.List;
+import java.util.stream.Collectors;
 
-@Service
+@Component
 public class JwtService {
 
-    @Value("${application.security.jwt.secret-key}")
-    private String secretKey;
+    @Value("${jwt.secret}")
+    private String jwtSecret;
 
-    @Value("${application.security.jwt.expiration}")
-    private long expiration;
+    @Value("${jwt.expiration}")
+    private int jwtExpiration;
 
-    // ── Extraer datos del token ───────────────────────
-    public String extraerUsername(String token) {
-        return extraerClaim(token, Claims::getSubject);
+    private SecretKey getSigningKey() {
+        byte[] keyBytes = jwtSecret.getBytes(StandardCharsets.UTF_8);
+        return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public <T> T extraerClaim(String token,
-                              Function<Claims, T> resolver) {
-        return resolver.apply(extraerTodosLosClaims(token));
-    }
+    public String generateToken(Usuario usuario) {
+        Date now = new Date();
+        Date expiryDate = new Date(now.getTime() + jwtExpiration);
 
-    // ── Generar token ─────────────────────────────────
-    public String generarToken(UserDetails userDetails) {
-        return generarToken(new HashMap<>(), userDetails);
-    }
-
-    public String generarToken(Map<String, Object> extraClaims,
-                               UserDetails userDetails) {
-        extraClaims.put("roles",
-                userDetails.getAuthorities().stream()
-                        .map(a -> a.getAuthority())
-                        .toList()
-        );
+        List<String> roles = usuario.getRoles().stream()
+                .map(Rol::getNombre)
+                .collect(Collectors.toList());
 
         return Jwts.builder()
-                .setClaims(extraClaims)
-                .setSubject(userDetails.getUsername())
-                .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(
-                        System.currentTimeMillis() + expiration))
-                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .setSubject(usuario.getUsername())
+                .claim("userId", usuario.getId())
+                .claim("email", usuario.getEmail())
+                .claim("roles", roles)
+                .setIssuedAt(now)
+                .setExpiration(expiryDate)
+                .signWith(getSigningKey())
                 .compact();
     }
 
-    // ── Validar token ─────────────────────────────────
-    public boolean esTokenValido(String token, UserDetails userDetails) {
-        final String username = extraerUsername(token);
-        return username.equals(userDetails.getUsername())
-                && !esTokenExpirado(token);
-    }
-
-    private boolean esTokenExpirado(String token) {
-        return extraerExpiracion(token).before(new Date());
-    }
-
-    private Date extraerExpiracion(String token) {
-        return extraerClaim(token, Claims::getExpiration);
-    }
-
-    private Claims extraerTodosLosClaims(String token) {
-        return Jwts.parserBuilder()
+    public String getUsernameFromToken(String token) {
+        Claims claims = Jwts.parserBuilder()
                 .setSigningKey(getSigningKey())
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
+        return claims.getSubject();
     }
 
-    private Key getSigningKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
-        return Keys.hmacShaKeyFor(keyBytes);
-    }
-
-    public long getExpiration() {
-        return expiration;
+    public boolean validateToken(String token) {
+        try {
+            Jwts.parserBuilder()
+                    .setSigningKey(getSigningKey())
+                    .build()
+                    .parseClaimsJws(token);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 }

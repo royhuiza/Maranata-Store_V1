@@ -1,39 +1,21 @@
--- docker/sql/cliente-init.sql
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
-CREATE TABLE tipo_documento (
-    id SERIAL PRIMARY KEY,
-    nombre VARCHAR(30) NOT NULL UNIQUE,
-    longitud INT NOT NULL
-);
-
-CREATE TABLE cliente (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    tipo_documento_id INT NOT NULL REFERENCES tipo_documento(id),
-    numero_documento VARCHAR(15) NOT NULL UNIQUE,
-    nombres VARCHAR(100),
-    apellidos VARCHAR(100),
-    email VARCHAR(150) UNIQUE,
+-- Crear tabla de clientes
+CREATE TABLE IF NOT EXISTS clientes (
+    id BIGSERIAL PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    apellido VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
     telefono VARCHAR(20),
     direccion TEXT,
-    activo BOOLEAN DEFAULT true,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    activo BOOLEAN DEFAULT TRUE
 );
 
--- DATOS INICIALES
-INSERT INTO tipo_documento (nombre, longitud) VALUES
-('DNI', 8),
-('RUC', 11);
+-- Insertar clientes de ejemplo
+INSERT INTO clientes (nombre, apellido, email, telefono, direccion) VALUES 
+('Juan', 'Pérez', 'juan.perez@email.com', '123456789', 'Calle Principal 123'),
+('María', 'García', 'maria.garcia@email.com', '987654321', 'Avenida Central 456'),
+('Carlos', 'López', 'carlos.lopez@email.com', '555123456', 'Plaza Mayor 789');
 
-INSERT INTO cliente (
-    tipo_documento_id, numero_documento,
-    nombres, apellidos, email, telefono
-) VALUES
-(
-    (SELECT id FROM tipo_documento WHERE nombre='DNI'),
-    '12345678', 'Juan Carlos', 'Pérez López',
-    'juan.perez@email.com', '987654321'
-);
-
-CREATE INDEX idx_cliente_documento ON cliente(numero_documento);
+-- Crear índices
+CREATE INDEX idx_clientes_email ON clientes(email);
+CREATE INDEX idx_clientes_nombre_apellido ON clientes(nombre, apellido);

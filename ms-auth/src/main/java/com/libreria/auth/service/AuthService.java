@@ -5,6 +5,7 @@ import com.libreria.auth.dto.LoginRequest;
 import com.libreria.auth.dto.RegisterRequest;
 
 public interface AuthService {
-    AuthResponse login(LoginRequest request);
-    AuthResponse register(RegisterRequest request);
+    AuthResponse authenticateUser(LoginRequest loginRequest);
+    AuthResponse registerUser(RegisterRequest registerRequest);
+    boolean validateToken(String token);
 }

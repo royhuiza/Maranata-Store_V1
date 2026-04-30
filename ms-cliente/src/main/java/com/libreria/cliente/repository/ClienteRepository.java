@@ -6,13 +6,14 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
-public interface ClienteRepository extends JpaRepository<Cliente, UUID> {
-    Optional<Cliente> findByNumeroDocumento(String numeroDocumento);
+public interface ClienteRepository extends JpaRepository<Cliente, Long> {
     Optional<Cliente> findByEmail(String email);
-    List<Cliente>     findByActivoTrue();
-    boolean           existsByNumeroDocumento(String numeroDocumento);
-    boolean           existsByEmail(String email);
+
+    List<Cliente> findByActivoTrue();
+
+    List<Cliente> findByNombreContainingOrApellidoContaining(String nombre, String apellido);
+
+    boolean existsByEmail(String email);
 }

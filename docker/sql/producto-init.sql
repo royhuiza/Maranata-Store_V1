@@ -1,35 +1,41 @@
--- docker/sql/producto-init.sql
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
-CREATE TABLE categoria (
-    id SERIAL PRIMARY KEY,
-    nombre VARCHAR(100) NOT NULL UNIQUE
+-- Crear tabla de categorías
+CREATE TABLE IF NOT EXISTS categorias (
+    id BIGSERIAL PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL UNIQUE,
+    descripcion TEXT
 );
 
-CREATE TABLE producto (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+-- Crear tabla de productos
+CREATE TABLE IF NOT EXISTS productos (
+    id BIGSERIAL PRIMARY KEY,
     codigo VARCHAR(50) NOT NULL UNIQUE,
     nombre VARCHAR(200) NOT NULL,
     descripcion TEXT,
-    categoria_id INT NOT NULL REFERENCES categoria(id),
-    precio_venta DECIMAL(10,2) NOT NULL,
-    stock INT NOT NULL DEFAULT 0,
-    activo BOOLEAN DEFAULT true,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    precio DECIMAL(10, 2) NOT NULL,
+    stock INTEGER NOT NULL DEFAULT 0,
+    categoria_id BIGINT,
+    activo BOOLEAN DEFAULT TRUE,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (categoria_id) REFERENCES categorias(id)
 );
 
--- DATOS INICIALES
-INSERT INTO categoria (nombre) VALUES
-('Escritura'), ('Cuadernos'), ('Papel');
+-- Insertar categorías
+INSERT INTO categorias (nombre, descripcion) VALUES 
+('Biblias', 'Biblias en diferentes versiones y formatos'),
+('Libros Cristianos', 'Libros de temática cristiana'),
+('Música Cristiana', 'CDs y DVDs de música cristiana'),
+('Regalos Cristianos', 'Artículos y regalos cristianos');
 
-INSERT INTO producto (
-    codigo, nombre, descripcion,
-    categoria_id, precio_venta, stock
-) VALUES
-('LAP-001','Lapicero BIC Azul','Lapicero tinta azul 1.0mm',
- (SELECT id FROM categoria WHERE nombre='Escritura'), 0.50, 200),
-('CUA-001','Cuaderno A4 Cuadriculado','Cuaderno A4 100 hojas',
- (SELECT id FROM categoria WHERE nombre='Cuadernos'), 6.50, 80);
+-- Insertar productos de ejemplo
+INSERT INTO productos (codigo, nombre, descripcion, precio, stock, categoria_id) VALUES 
+('BIB-001', 'Biblia Reina Valera 1960', 'Biblia Reina Valera 1960 en tapa dura', 35000.00, 50, 
+ (SELECT id FROM categorias WHERE nombre='Biblias')),
+('LIB-001', 'El Poder de la Oración', 'Libro sobre el poder de la oración', 15000.00, 30, 
+ (SELECT id FROM categorias WHERE nombre='Libros Cristianos')),
+('MUS-001', 'Álbum de Adoración', 'CD con los mejores temas de adoración', 12000.00, 20, 
+ (SELECT id FROM categorias WHERE nombre='Música Cristiana'));
 
-CREATE INDEX idx_producto_codigo ON producto(codigo);
+-- Crear índices
+CREATE INDEX idx_productos_codigo ON productos(codigo);
+CREATE INDEX idx_productos_nombre ON productos(nombre);
+CREATE INDEX idx_productos_categoria ON productos(categoria_id);
