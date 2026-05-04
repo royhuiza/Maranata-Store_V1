@@ -1,0 +1,72 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      routes:
+
+        - id: auth-service
+          uri: lb://MS-AUTH
+          predicates:
+            - Path=/auth/**
+
+        - id: producto-service
+          uri: lb://MS-PRODUCTO
+          predicates:
+            - Path=/productos/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: productoCB
+                fallbackUri: forward:/fallback/productos
+
+        - id: cliente-service
+          uri: lb://MS-CLIENTE
+          predicates:
+            - Path=/clientes/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: clienteCB
+                fallbackUri: forward:/fallback/clientes
+
+        - id: ventas-service
+          uri: lb://MS-VENTAS
+          predicates:
+            - Path=/ventas/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: ventasCB
+                fallbackUri: forward:/fallback/ventas
+                resilience4j:
+                  circuitbreaker:
+                    instances:
+
+                      productoCB:
+                        slidingWindowSize: 10
+                        failureRateThreshold: 50
+                        waitDurationInOpenState: 10s
+
+                      clienteCB:
+                        slidingWindowSize: 10
+                        failureRateThreshold: 50
+                        waitDurationInOpenState: 10s
+
+                      ventasCB:
+                        slidingWindowSize: 10
+                        failureRateThreshold: 50
+                        waitDurationInOpenState: 10s
+
+                  timelimiter:
+                    instances:
+                      productoCB:
+                        timeoutDuration: 3s
+                      clienteCB:
+                        timeoutDuration: 3s
+                      ventasCB:
+                        timeoutDuration: 3s

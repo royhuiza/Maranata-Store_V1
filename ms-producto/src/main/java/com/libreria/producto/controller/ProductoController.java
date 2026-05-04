@@ -2,6 +2,8 @@ package com.libreria.producto.controller;
 
 import com.libreria.producto.model.Producto;
 import com.libreria.producto.service.ProductoService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/productos")
+@Tag(name = "Productos", description = "Gestión de productos")
 public class ProductoController {
 
     private static final Logger logger = LoggerFactory.getLogger(ProductoController.class);
@@ -21,7 +24,7 @@ public class ProductoController {
 
     @GetMapping
     public ResponseEntity<List<Producto>> listar() {
-        return ResponseEntity.ok(productoService.listarProductos());
+        return ResponseEntity.ok(productoService.listar());
     }
 
     @GetMapping("/{id}")

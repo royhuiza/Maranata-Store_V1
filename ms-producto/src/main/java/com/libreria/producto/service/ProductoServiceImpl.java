@@ -1,45 +1,48 @@
 package com.libreria.producto.service;
 
 import com.libreria.producto.model.Producto;
-import com.libreria.producto.repository.ProductoRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class ProductoServiceImpl implements ProductoService {
 
-    @Autowired
-    private ProductoRepository productoRepository;
+    private List<Producto> lista = new ArrayList<>();
 
     @Override
-    public List<Producto> listarProductos() {
-        return productoRepository.findAll();
+    public List<Producto> listar() {
+        return lista;
     }
 
     @Override
     public Producto obtenerProducto(Long id) {
-        return productoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Producto no encontrado"));
+        return lista.stream()
+                .filter(p -> p.getId().equals(id))
+                .findFirst()
+                .orElse(null);
     }
 
     @Override
     public Producto crearProducto(Producto producto) {
-        return productoRepository.save(producto);
+        lista.add(producto);
+        return producto;
     }
 
     @Override
     public Producto actualizarProducto(Long id, Producto producto) {
-        Producto existente = obtenerProducto(id);
-        existente.setNombre(producto.getNombre());
-        existente.setDescripcion(producto.getDescripcion());
-        existente.setPrecio(producto.getPrecio());
-        existente.setStock(producto.getStock());
-        return productoRepository.save(existente);
+        Producto p = obtenerProducto(id);
+        if (p != null) {
+            p.setNombre(producto.getNombre());
+            p.setPrecio(producto.getPrecio());
+            p.setStock(producto.getStock());
+        }
+        return p;
     }
 
     @Override
     public void eliminarProducto(Long id) {
-        productoRepository.deleteById(id);
+        lista.removeIf(p -> p.getId().equals(id));
     }
 }
