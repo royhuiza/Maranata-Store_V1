@@ -5,9 +5,7 @@ public class LoginRequest {
     private String username;
     private String password;
 
-    public LoginRequest() {
-    }
-
+    // Getters and setters
     public String getUsername() {
         return username;
     }

@@ -4,13 +4,11 @@ public class AuthResponse {
 
     private String token;
 
-    public AuthResponse() {
-    }
-
     public AuthResponse(String token) {
         this.token = token;
     }
 
+    // Getters and setters
     public String getToken() {
         return token;
     }

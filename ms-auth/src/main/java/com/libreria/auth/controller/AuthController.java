@@ -1,16 +1,17 @@
 package com.libreria.auth.controller;
 
-import com.libreria.auth.dto.UsuarioDTO;
 import com.libreria.auth.dto.LoginRequest;
 import com.libreria.auth.dto.AuthResponse;
-
+import com.libreria.auth.dto.UsuarioDTO;
 import com.libreria.auth.model.Usuario;
-
 import com.libreria.auth.service.AuthService;
 import com.libreria.auth.jwt.JwtService;
-
+import com.libreria.auth.service.UsuarioDetailsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,18 +26,20 @@ public class AuthController {
     @Autowired
     private AuthService authService;
 
+    @Autowired
+    private AuthenticationManager authenticationManager; // Spring Security's AuthenticationManager
+
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request){
+    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+        // Intenta autenticar las credenciales usando AuthenticationManager de Spring Security
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
+        );
 
-        if(request.getUsername().equals("admin")
-                && request.getPassword().equals("123456")) {
+        // Si las credenciales son válidas, genera el JWT
+        String token = jwtService.generateToken(authentication.getName());
 
-            String token = jwtService.generateToken(request.getUsername());
-
-            return ResponseEntity.ok(new AuthResponse(token));
-        }
-
-        return ResponseEntity.status(401).body("Credenciales inválidas");
+        return ResponseEntity.ok(new AuthResponse(token));
     }
 
     @PostMapping("/register")
@@ -46,7 +49,8 @@ public class AuthController {
 
     @GetMapping("/usuarios")
     public ResponseEntity<List<Usuario>> listarUsuarios() {
-        return ResponseEntity.ok(authService.listarUsuarios());
+        List<Usuario> usuarios = authService.listarUsuarios(); // Obtener usuarios del servicio
+        return ResponseEntity.ok(usuarios); // Retornar lista de usuarios con el código HTTP 200
     }
 
     @GetMapping("/usuarios/{id}")

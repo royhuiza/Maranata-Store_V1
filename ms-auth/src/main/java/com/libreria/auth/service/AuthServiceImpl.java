@@ -2,6 +2,7 @@ package com.libreria.auth.service;
 
 import com.libreria.auth.dto.UsuarioDTO;
 import com.libreria.auth.model.Usuario;
+import com.libreria.auth.model.Rol;
 import com.libreria.auth.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -30,7 +31,7 @@ public class AuthServiceImpl implements AuthService {
             usuario.setUsername(usuarioDTO.getUsername());
             usuario.setPassword(usuarioDTO.getPassword());
             usuario.setEmail(usuarioDTO.getEmail());
-            usuario.setRol(usuarioDTO.getRol() != null ? usuarioDTO.getRol() : "USER");
+            usuario.setRol(usuarioDTO.getRol() != null ? usuarioDTO.getRol() : Rol.USER);
 
             logger.info("Guardando usuario: {}", usuario.getUsername());
             Usuario saved = usuarioRepository.save(usuario);
