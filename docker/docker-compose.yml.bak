@@ -1,0 +1,60 @@
+﻿services:
+  postgres-auth:
+    image: postgres:15
+    container_name: postgres-auth
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./sql/auth-init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - maranata-net
+
+  postgres-cliente:
+    image: postgres:15
+    container_name: postgres-cliente
+    environment:
+      POSTGRES_DB: cliente_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./sql/cliente-init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - maranata-net
+
+  postgres-producto:
+    image: postgres:15
+    container_name: postgres-producto
+    environment:
+      POSTGRES_DB: producto_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5434:5432"
+    volumes:
+      - ./sql/producto-init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - maranata-net
+
+  postgres-ventas:
+    image: postgres:15
+    container_name: postgres-ventas
+    environment:
+      POSTGRES_DB: ventas_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5435:5432"
+    volumes:
+      - ./sql/ventas-init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - maranata-net
+
+networks:
+  maranata-net:
+    driver: bridge

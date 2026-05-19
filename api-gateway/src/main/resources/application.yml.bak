@@ -5,68 +5,24 @@ spring:
   application:
     name: api-gateway
 
-  cloud:
-    gateway:
-      routes:
+zuul:
+  routes:
+    auth-service:
+      path: /auth/**
+      url: http://localhost:8081
+    productos-service:
+      path: /productos/**
+      url: http://localhost:8082
+    clientes-service:
+      path: /clientes/**
+      url: http://localhost:8083
+    ventas-service:
+      path: /ventas/**
+      url: http://localhost:8084
 
-        - id: auth-service
-          uri: lb://MS-AUTH
-          predicates:
-            - Path=/auth/**
+jwt:
+  secret: MiSecretoSuperSeguro123
 
-        - id: producto-service
-          uri: lb://MS-PRODUCTO
-          predicates:
-            - Path=/productos/**
-          filters:
-            - name: CircuitBreaker
-              args:
-                name: productoCB
-                fallbackUri: forward:/fallback/productos
-
-        - id: cliente-service
-          uri: lb://MS-CLIENTE
-          predicates:
-            - Path=/clientes/**
-          filters:
-            - name: CircuitBreaker
-              args:
-                name: clienteCB
-                fallbackUri: forward:/fallback/clientes
-
-        - id: ventas-service
-          uri: lb://MS-VENTAS
-          predicates:
-            - Path=/ventas/**
-          filters:
-            - name: CircuitBreaker
-              args:
-                name: ventasCB
-                fallbackUri: forward:/fallback/ventas
-                resilience4j:
-                  circuitbreaker:
-                    instances:
-
-                      productoCB:
-                        slidingWindowSize: 10
-                        failureRateThreshold: 50
-                        waitDurationInOpenState: 10s
-
-                      clienteCB:
-                        slidingWindowSize: 10
-                        failureRateThreshold: 50
-                        waitDurationInOpenState: 10s
-
-                      ventasCB:
-                        slidingWindowSize: 10
-                        failureRateThreshold: 50
-                        waitDurationInOpenState: 10s
-
-                  timelimiter:
-                    instances:
-                      productoCB:
-                        timeoutDuration: 3s
-                      clienteCB:
-                        timeoutDuration: 3s
-                      ventasCB:
-                        timeoutDuration: 3s
+logging:
+  level:
+    root: INFO
