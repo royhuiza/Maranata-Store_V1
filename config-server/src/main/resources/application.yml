@@ -2,19 +2,9 @@ server:
   port: 8888
 
 spring:
-  application:
-    name: config-server
-  profiles:
-    active: native
   cloud:
     config:
       server:
-        native:
-          search-locations: classpath:/config, file:./config
-        bootstrap: false
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info
+        git:
+          uri: https://github.com/tu-repo/config-repo.git
+          default-label: main
